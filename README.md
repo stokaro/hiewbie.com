@@ -3,6 +3,9 @@
 The public product website for [hiewbie](https://github.com/stokaro/hiewbie), an
 open-source, cross-platform terminal hex editor and disassembler.
 
+**Website:** [hiewbie.com](https://hiewbie.com) ·
+[Build checks](https://github.com/stokaro/hiewbie.com/actions/workflows/check.yml)
+
 ## Architecture
 
 Like [ptah.run](https://github.com/stokaro/ptah.run), this site uses Astro 7.3.3
@@ -77,9 +80,17 @@ Use Node.js 24. Dependencies are locked in `package-lock.json`. The Cloudflare
 Git integration supplies deployment credentials; no API token is committed
 to this repository or required in GitHub Actions.
 
+The installed **Cloudflare Workers and Pages** GitHub App must include
+`stokaro/hiewbie.com` in its selected repositories. Public read access alone
+can support an initial clone, but the explicit repository connection is
+required for automatic builds and deployment checks. Keep production builds
+enabled for `main`; other branches use `npx wrangler preview`.
+
 `wrangler.jsonc` binds both `hiewbie.com` and `www.hiewbie.com`. `worker.js`
 redirects HTTP and `www` to `https://hiewbie.com`, preserving path and query,
 then adds security headers and serves the static build through `ASSETS`.
+The bundled MP4 has explicit byte-range handling for playback and seeking
+in browsers that require partial-content responses.
 Missing paths return the custom page with HTTP 404. Preview hostnames stay
 available for testing and send `X-Robots-Tag: noindex`.
 

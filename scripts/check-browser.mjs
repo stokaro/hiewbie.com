@@ -11,8 +11,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../dist');
 const output = resolve(root, '../artifacts/browser');
 await mkdir(output, { recursive: true });
 const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.webp':'image/webp', '.gif':'image/gif', '.mp4':'video/mp4', '.woff2':'font/woff2' };
-// Test adapter for Cloudflare's ASSETS binding. Production delivery is verified
-// separately against the real custom domain after deployment.
+// Match Cloudflare Assets: Range is ignored and the full asset is returned.
+// The real Worker, not this adapter, must provide the video's 206 responses.
 const assets = { async fetch(request) {
   let pathname;
   try { pathname = decodeURIComponent(new URL(request.url).pathname); } catch { return new Response(null, {status:400}); }
@@ -22,18 +22,8 @@ const assets = { async fetch(request) {
   if (info?.isDirectory()) { file = join(file, 'index.html'); info = await stat(file).catch(() => null); }
   let status = 200;
   if (!info?.isFile()) { file = join(root, '404.html'); status = 404; }
-  let body = await readFile(file);
-  const headers = new Headers({ 'Content-Type':types[extname(file)] || 'application/octet-stream', 'Accept-Ranges':'bytes' });
-  const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('Range') || '');
-  if (range && status === 200) {
-    const total = body.length;
-    const first = Number(range[1]);
-    const last = range[2] ? Math.min(Number(range[2]), total - 1) : total - 1;
-    if (first >= total || first > last) return new Response(null, {status:416,headers:{'Content-Range':`bytes */${total}`}});
-    body = body.subarray(first, last + 1);
-    headers.set('Content-Range', `bytes ${first}-${last}/${total}`);
-    status = 206;
-  }
+  const body = await readFile(file);
+  const headers = new Headers({ 'Content-Type':types[extname(file)] || 'application/octet-stream' });
   headers.set('Content-Length', String(body.length));
   return new Response(request.method === 'HEAD' ? null : body, {status,headers});
 } };
@@ -49,6 +39,11 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 let browser;
 const readings = [];
 try {
+  const mediaBytes = await readFile(join(root, 'media/hiewbie-demo.mp4'));
+  const mediaProbe = await fetch(origin + '/media/hiewbie-demo.mp4', {headers:{Range:'bytes=0-1'}});
+  assert.equal(mediaProbe.status,206, 'Worker must handle the initial Safari media probe');
+  assert.equal(mediaProbe.headers.get('Content-Range'),`bytes 0-1/${mediaBytes.length}`);
+  assert.deepEqual(Buffer.from(await mediaProbe.arrayBuffer()),mediaBytes.subarray(0,2));
   browser = await chromium.launch({
     ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {}),
     ...(process.env.PLAYWRIGHT_CHROMIUM_ARGS ? {args:JSON.parse(process.env.PLAYWRIGHT_CHROMIUM_ARGS)} : {}),

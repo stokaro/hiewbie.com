@@ -83,3 +83,4 @@ assert.match(notFound.headers.get('Content-Security-Policy'), /script-src 'self'
 const preview = await worker.fetch(new Request('https://hiewbie-site.example.workers.dev/'), env);
 assert.equal(preview.headers.get('X-Robots-Tag'), 'noindex');
 console.log(`Checked ${htmlFiles.length} pages, ${references} local references, canonical redirects, headers, and 404 handling.`);
+await import('./check-worker-ranges.mjs');
