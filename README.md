@@ -89,6 +89,8 @@ enabled for `main`; other branches use `npx wrangler preview`.
 `wrangler.jsonc` binds both `hiewbie.com` and `www.hiewbie.com`. `worker.js`
 redirects HTTP and `www` to `https://hiewbie.com`, preserving path and query,
 then adds security headers and serves the static build through `ASSETS`.
+The bundled MP4 has explicit byte-range handling for playback and seeking
+in browsers that require partial-content responses.
 Missing paths return the custom page with HTTP 404. Preview hostnames stay
 available for testing and send `X-Robots-Tag: noindex`.
 

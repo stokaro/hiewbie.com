@@ -1,6 +1,7 @@
 /**
  * Astro writes the complete site to dist/. This Worker adds canonical redirects
- * and response headers; Cloudflare's ASSETS binding serves the files and 404s.
+ * and response headers. Cloudflare's ASSETS binding serves files and 404s;
+ * the bundled MP4 also needs explicit byte ranges for Safari media requests.
  */
 const securityHeaders = Object.freeze({
   'Content-Security-Policy': [
@@ -22,6 +23,65 @@ const securityHeaders = Object.freeze({
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
 });
 
+const videoPath = '/media/hiewbie-demo.mp4';
+const maxVideoBytes = 4 * 1024 * 1024;
+
+// Unsupported/malformed or multipart ranges fall back to a normal 200.
+// Large decimal offsets are clamped or rejected before any buffer slicing.
+function parseRange(value, length) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(value?.trim() || '');
+  if (!match || (!match[1] && !match[2])) return null;
+  if (!match[1]) {
+    const suffix = Number(match[2]);
+    return suffix === 0 ? 'unsatisfiable' : { first: Math.max(0, length - suffix), last: length - 1 };
+  }
+  const first = Number(match[1]);
+  const requestedLast = match[2] ? Number(match[2]) : Infinity;
+  if (requestedLast < first) return null;
+  if (first >= length) return 'unsatisfiable';
+  return { first, last: Math.min(requestedLast, length - 1) };
+}
+
+async function serveVideoRange(request, response) {
+  const length = Number(response.headers.get('Content-Length'));
+  if (
+    response.status !== 200 ||
+    !Number.isSafeInteger(length) || length <= 0 || length > maxVideoBytes ||
+    response.headers.get('Content-Type')?.split(';')[0].trim() !== 'video/mp4' ||
+    (response.headers.has('Content-Encoding') && response.headers.get('Content-Encoding') !== 'identity')
+  ) return response;
+
+  const headers = new Headers(response.headers);
+  headers.set('Accept-Ranges', 'bytes');
+  const range = request.method === 'GET' ? parseRange(request.headers.get('Range'), length) : null;
+  const ifRange = request.headers.get('If-Range');
+  const etag = response.headers.get('ETag');
+  // Assets supplies a strong ETag, not Last-Modified. Unknown dates and weak or
+  // changed validators must receive the full file instead of mixed versions.
+  const validatorMatches = !ifRange || (etag?.startsWith('"') && ifRange.trim() === etag);
+  if (!range || !validatorMatches) {
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  }
+  if (range === 'unsatisfiable') {
+    await response.body?.cancel();
+    headers.set('Content-Range', `bytes */${length}`);
+    headers.set('Content-Length', '0');
+    return new Response(null, { status: 416, headers });
+  }
+
+  // This is deliberately limited to the small, checked-in walkthrough. The
+  // build regression enforces the same 4 MiB limit before a deployment.
+  const content = await response.arrayBuffer();
+  if (content.byteLength !== length) {
+    headers.delete('Accept-Ranges');
+    headers.set('Content-Length', String(content.byteLength));
+    return new Response(content, { status: 200, headers });
+  }
+  headers.set('Content-Range', `bytes ${range.first}-${range.last}/${length}`);
+  headers.set('Content-Length', String(range.last - range.first + 1));
+  return new Response(content.slice(range.first, range.last + 1), { status: 206, headers });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -34,7 +94,16 @@ export default {
       return Response.redirect(url.toString(), 308);
     }
 
-    const response = await env.ASSETS.fetch(request);
+    const isVideo = url.pathname === videoPath && ['GET', 'HEAD'].includes(request.method);
+    let assetRequest = request;
+    if (isVideo && request.headers.has('Range')) {
+      const assetHeaders = new Headers(request.headers);
+      assetHeaders.delete('Range');
+      assetHeaders.delete('If-Range');
+      assetRequest = new Request(request, { headers: assetHeaders });
+    }
+    let response = await env.ASSETS.fetch(assetRequest);
+    if (isVideo) response = await serveVideoRange(request, response);
     const headers = new Headers(response.headers);
     for (const [name, value] of Object.entries(securityHeaders)) headers.set(name, value);
     if (url.protocol === 'https:') headers.set('Strict-Transport-Security', 'max-age=31536000');
