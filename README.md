@@ -1,2 +1,102 @@
 # hiewbie.com
-The Hiewbie website. An open-source, cross-platform terminal hex editor and disassembler. Built with Astro, deployed on Cloudflare.
+
+The public product website for [hiewbie](https://github.com/stokaro/hiewbie), an
+open-source, cross-platform terminal hex editor and disassembler.
+
+## Architecture
+
+Like [ptah.run](https://github.com/stokaro/ptah.run), this site uses Astro 7.3.3
+to produce a static directory of HTML, CSS, JavaScript and media. It has no
+application server, database, analytics, external font dependency, or runtime
+API dependency. The design is independent of ptah.run. Documentation stays in
+the product repository.
+
+Node.js 24 or later is required.
+
+```sh
+npm ci
+npm run dev
+```
+
+Production build and local preview:
+
+```sh
+npm run build
+npm run preview
+```
+
+The production output is `dist/`.
+
+## Source layout
+
+- `src/pages/index.astro`: the product page and semantic content.
+- `src/layouts/Base.astro`: common metadata, fonts, and document structure.
+- `src/pages/404.astro`: a custom not-found page.
+- `src/styles/site.css`: responsive layout and visual system.
+- `src/scripts/site.js`: screenshot tabs, sample ELF byte explorer, screenshot
+  dialog, source-build platform tabs, and accessible clipboard feedback.
+- `public/media/`: actual hiewbie screenshots and the README walkthrough.
+- `public/fonts/`: self-hosted Instrument Sans and IBM Plex Mono with OFL texts.
+
+The screenshots are lossless crops of the actual native recording in the
+product repository. The original GIF is preserved without modification; its
+MP4 counterpart adds native pause, seek, and volume controls. Neither video nor
+GIF autoplays on this page. See `public/media/SOURCES.md` for exact provenance.
+
+The byte explorer is an explicitly labelled illustrative ELF64 header, not a
+browser build of the editor. It processes no files and makes no network calls.
+
+## Product copy
+
+Current capabilities are verified against the product README. Full HIEW
+parity, HEM compatibility, and a general-purpose plugin runtime are identified
+as roadmap goals. There are no published releases at launch, so the call to
+action presents the supported source-build workflow and does not invent a
+download or release version. Update this section and the install area when
+packaged releases become available.
+
+## Accessibility and motion
+
+The page provides a skip link, visible focus, native dialog semantics, labelled
+tab lists with arrow-key navigation, polite status announcements, and readable
+content without JavaScript. The screenshots and build commands are static HTML.
+Optional interactions enhance them. The real screencast has native controls
+and no autoplay. CSS honours `prefers-reduced-motion`.
+
+## License
+
+MIT. The screenshots and recording are from the MIT-licensed hiewbie project.
+Bundled fonts retain their SIL Open Font License notices.
+
+## Deployment and validation
+
+Cloudflare Workers Builds deploys the `main` branch of `stokaro/hiewbie.com` to
+the `hiewbie-site` Worker. The build command is `npm run build && npm run check`;
+the deploy command is `npx wrangler deploy`, with `/` as the root directory.
+Use Node.js 24. Dependencies are locked in `package-lock.json`. The Cloudflare
+Git integration supplies deployment credentials; no API token is committed
+to this repository or required in GitHub Actions.
+
+`wrangler.jsonc` binds both `hiewbie.com` and `www.hiewbie.com`. `worker.js`
+redirects HTTP and `www` to `https://hiewbie.com`, preserving path and query,
+then adds security headers and serves the static build through `ASSETS`.
+Missing paths return the custom page with HTTP 404. Preview hostnames stay
+available for testing and send `X-Robots-Tag: noindex`.
+
+Changes go through pull requests to the protected `main` branch. The GitHub
+Actions job `Check` builds the site and verifies local links/assets, canonical
+redirects, CSP, real 404s, responsive layout, keyboard interactions, screenshots,
+clipboard, and the recorded media. It retains browser screenshots as artifacts.
+Cloudflare publishes automatically after a change reaches `main`.
+
+```sh
+npm run build
+npm run check
+npx playwright install chromium
+npm run check:browser
+```
+
+Browser checks use a local test adapter for the static asset binding and the
+actual Worker response headers. Production DNS, TLS and Cloudflare delivery
+are checked against the real deployed domain during release verification.
+For a full Cloudflare development preview, run `npx wrangler dev`.
