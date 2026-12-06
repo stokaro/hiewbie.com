@@ -7,11 +7,13 @@ const videoURL = 'https://hiewbie.com/media/hiewbie-demo.mp4';
 const bytes = Uint8Array.from({ length: 32 }, (_, index) => index);
 const etag = '"recording-v1"';
 let lastAssetRequest;
+let exposeLength = true;
 // Cloudflare Assets ignores Range and returns the complete file with 200.
 // Preconditions still run before ranges; the Worker must preserve their result.
 const env = { ASSETS: { async fetch(request) {
   lastAssetRequest = request;
-  const headers = { 'Content-Type': 'video/mp4', 'Content-Length': String(bytes.length), 'ETag': etag, 'Cache-Control': 'public, max-age=0, must-revalidate' };
+  const headers = { 'Content-Type': 'video/mp4', 'ETag': etag, 'Cache-Control': 'public, max-age=0, must-revalidate' };
+  if (exposeLength) headers['Content-Length'] = String(bytes.length);
   if (request.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers });
   if (request.headers.has('If-Match') && request.headers.get('If-Match') !== etag) return new Response('Precondition failed', { status: 412 });
   return new Response(request.method === 'HEAD' ? null : bytes, { status: 200, headers });
@@ -28,17 +30,20 @@ const cases = [
   ['bytes=-100', 0, 31],
   ['bytes=30-999999999999999999999999999', 30, 31],
 ];
-for (const [range, first, last] of cases) {
-  const response = await fetch(range);
-  assert.equal(response.status, 206, `${range}: expected partial content from an Assets binding that ignores ranges`);
-  assert.equal(response.headers.get('Content-Range'), `bytes ${first}-${last}/${bytes.length}`);
-  assert.equal(response.headers.get('Content-Length'), String(last - first + 1));
-  assert.equal(response.headers.get('Accept-Ranges'), 'bytes');
-  assert.equal(response.headers.get('Content-Type'), 'video/mp4');
-  assert.equal(response.headers.get('ETag'), etag);
-  assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
-  assert.deepEqual(new Uint8Array(await response.arrayBuffer()), bytes.slice(first, last + 1));
-  assert.equal(lastAssetRequest.headers.get('Range'), null, 'Fetch the complete asset before slicing it');
+for (const includeLength of [false, true]) {
+  exposeLength = includeLength;
+  for (const [range, first, last] of cases) {
+    const response = await fetch(range);
+    assert.equal(response.status, 206, `${range}, Content-Length exposed=${includeLength}: expected partial content from Assets`);
+    assert.equal(response.headers.get('Content-Range'), `bytes ${first}-${last}/${bytes.length}`);
+    assert.equal(response.headers.get('Content-Length'), String(last - first + 1));
+    assert.equal(response.headers.get('Accept-Ranges'), 'bytes');
+    assert.equal(response.headers.get('Content-Type'), 'video/mp4');
+    assert.equal(response.headers.get('ETag'), etag);
+    assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
+    assert.deepEqual(new Uint8Array(await response.arrayBuffer()), bytes.slice(first, last + 1));
+    assert.equal(lastAssetRequest.headers.get('Range'), null, 'Fetch the complete asset before slicing it');
+  }
 }
 for (const range of ['bytes=32-', 'bytes=999999999999999999999999999-', 'bytes=-0']) {
   const response = await fetch(range);
@@ -85,6 +90,28 @@ assert.equal(preview.headers.get('X-Robots-Tag'), 'noindex');
 assert.match(preview.headers.get('Content-Security-Policy'), /media-src 'self'/);
 await preview.arrayBuffer();
 
+// Normal GET, HEAD and failed If-Range validators keep the response streaming,
+// even when Assets doesn't expose a length. Only valid GET ranges buffer bytes.
+let bufferCalls = 0;
+const streamingEnv = { ASSETS: { async fetch(request) {
+  const response = new Response(request.method === 'HEAD' ? null : bytes, { headers: { 'Content-Type': 'video/mp4', ETag: etag } });
+  const read = response.arrayBuffer.bind(response);
+  response.arrayBuffer = () => { bufferCalls++; return read(); };
+  return response;
+} } };
+for (const options of [
+  {},
+  { method: 'HEAD', headers: { Range: 'bytes=0-1' } },
+  { headers: { Range: 'bytes=invalid' } },
+  { headers: { Range: 'bytes=0-1', 'If-Range': '"old"' } },
+]) {
+  const response = await worker.fetch(new Request(videoURL, options), streamingEnv);
+  assert.equal(response.status, 200);
+  assert.equal(bufferCalls, 0, 'Non-range responses must remain streamed');
+  assert.equal(response.headers.get('Accept-Ranges'), 'bytes');
+  assert.deepEqual(new Uint8Array(await response.arrayBuffer()), options.method === 'HEAD' ? new Uint8Array() : bytes);
+}
+
 // Keep the full-file buffer bounded to this small recording. A larger video
 // needs a streaming implementation or media storage with native range support.
 const file = await stat(new URL('../public/media/hiewbie-demo.mp4', import.meta.url));
@@ -95,4 +122,4 @@ const oversized = await worker.fetch(new Request(videoURL, { headers: { Range: '
 assert.equal(oversized.status, 200, 'Do not buffer a video larger than the explicit limit');
 assert.equal(oversized.headers.get('Accept-Ranges'), null);
 await oversized.arrayBuffer();
-console.log('Worker ranges passed: bounded/open-ended/suffix ranges, 416, HEAD, conditional requests, narrow scope, and buffer limit.');
+console.log('Worker ranges passed with and without Content-Length: partial bytes, 416, streamed GET/HEAD, conditional requests, narrow scope, and buffer limit.');
