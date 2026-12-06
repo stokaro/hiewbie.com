@@ -28,32 +28,29 @@ const maxVideoBytes = 4 * 1024 * 1024;
 
 // Unsupported/malformed or multipart ranges fall back to a normal 200.
 // Large decimal offsets are clamped or rejected before any buffer slicing.
-function parseRange(value, length) {
+function parseRange(value) {
   const match = /^bytes=(\d*)-(\d*)$/.exec(value?.trim() || '');
   if (!match || (!match[1] && !match[2])) return null;
   if (!match[1]) {
-    const suffix = Number(match[2]);
-    return suffix === 0 ? 'unsatisfiable' : { first: Math.max(0, length - suffix), last: length - 1 };
+    return { suffix: Number(match[2]) };
   }
   const first = Number(match[1]);
   const requestedLast = match[2] ? Number(match[2]) : Infinity;
   if (requestedLast < first) return null;
-  if (first >= length) return 'unsatisfiable';
-  return { first, last: Math.min(requestedLast, length - 1) };
+  return { first, last: requestedLast };
 }
 
 async function serveVideoRange(request, response) {
-  const length = Number(response.headers.get('Content-Length'));
   if (
     response.status !== 200 ||
-    !Number.isSafeInteger(length) || length <= 0 || length > maxVideoBytes ||
+    Number(response.headers.get('Content-Length')) > maxVideoBytes ||
     response.headers.get('Content-Type')?.split(';')[0].trim() !== 'video/mp4' ||
     (response.headers.has('Content-Encoding') && response.headers.get('Content-Encoding') !== 'identity')
   ) return response;
 
   const headers = new Headers(response.headers);
   headers.set('Accept-Ranges', 'bytes');
-  const range = request.method === 'GET' ? parseRange(request.headers.get('Range'), length) : null;
+  const range = request.method === 'GET' ? parseRange(request.headers.get('Range')) : null;
   const ifRange = request.headers.get('If-Range');
   const etag = response.headers.get('ETag');
   // Assets supplies a strong ETag, not Last-Modified. Unknown dates and weak or
@@ -62,24 +59,26 @@ async function serveVideoRange(request, response) {
   if (!range || !validatorMatches) {
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
-  if (range === 'unsatisfiable') {
-    await response.body?.cancel();
+  // This is deliberately limited to the small, checked-in walkthrough. The
+  // build regression enforces the same 4 MiB limit before a deployment. Assets
+  // need not expose Content-Length inside the Worker, so use the actual bytes.
+  const content = await response.arrayBuffer();
+  const length = content.byteLength;
+  if (length > maxVideoBytes) {
+    headers.delete('Accept-Ranges');
+    headers.set('Content-Length', String(length));
+    return new Response(content, { status: 200, headers });
+  }
+  const first = range.suffix === undefined ? range.first : Math.max(0, length - range.suffix);
+  const last = range.suffix === undefined ? Math.min(range.last, length - 1) : length - 1;
+  if (first >= length) {
     headers.set('Content-Range', `bytes */${length}`);
     headers.set('Content-Length', '0');
     return new Response(null, { status: 416, headers });
   }
-
-  // This is deliberately limited to the small, checked-in walkthrough. The
-  // build regression enforces the same 4 MiB limit before a deployment.
-  const content = await response.arrayBuffer();
-  if (content.byteLength !== length) {
-    headers.delete('Accept-Ranges');
-    headers.set('Content-Length', String(content.byteLength));
-    return new Response(content, { status: 200, headers });
-  }
-  headers.set('Content-Range', `bytes ${range.first}-${range.last}/${length}`);
-  headers.set('Content-Length', String(range.last - range.first + 1));
-  return new Response(content.slice(range.first, range.last + 1), { status: 206, headers });
+  headers.set('Content-Range', `bytes ${first}-${last}/${length}`);
+  headers.set('Content-Length', String(last - first + 1));
+  return new Response(content.slice(first, last + 1), { status: 206, headers });
 }
 
 export default {

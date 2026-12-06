@@ -24,7 +24,9 @@ const assets = { async fetch(request) {
   if (!info?.isFile()) { file = join(root, '404.html'); status = 404; }
   const body = await readFile(file);
   const headers = new Headers({ 'Content-Type':types[extname(file)] || 'application/octet-stream' });
-  headers.set('Content-Length', String(body.length));
+  // The edge may add Content-Length on the wire without exposing it through
+  // the ASSETS binding. Exercise this case for the actual walkthrough.
+  if (extname(file) !== '.mp4') headers.set('Content-Length', String(body.length));
   return new Response(request.method === 'HEAD' ? null : body, {status,headers});
 } };
 const server = createServer(async (req,res) => {
