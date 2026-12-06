@@ -1,0 +1,42 @@
+name: Website checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Validate built links, assets, metadata and Worker routing
+        run: npm run check
+      - run: npx playwright install --with-deps chromium
+      - name: Check responsive layout, media and interactions
+        run: npm run check:browser
+      - name: Keep browser verification evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: website-browser-checks
+          path: artifacts/browser/
+          if-no-files-found: warn
+          retention-days: 7
