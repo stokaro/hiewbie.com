@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 const github = 'https://github.com/stokaro/hiewbie';
 const online = 'https://online.hiewbie.com/';
+const docs = 'https://docs.hiewbie.com/';
 const screenshots = [
   {src: '/media/hex.webp', title: 'The bytes. Nothing hidden.', label: '01 / HEX VIEW', alt: 'Hiewbie Hex view showing the Mach-O header and ASCII representation of its native macOS executable', note: 'Read the raw bytes and their text representation side by side.'},
   {src: '/media/regions.webp', title: 'Find your way through.', label: '02 / EXECUTABLE REGIONS', alt: 'Hiewbie regions dialog showing the actual sections and addresses of a Mach-O executable', note: 'Inspect regions, addresses, and the bytes behind executable structures.'},
@@ -17,6 +18,7 @@ const command = 'git clone https://github.com/stokaro/hiewbie.git\ncd hiewbie\nc
     <nav aria-label="Main navigation">
       <a href="#inside">Explore</a>
       <a href="#in-action">In action</a>
+      <a href={docs}>Docs</a>
       <a class="nav-source" href={github}>GitHub <span aria-hidden="true"><Icon name="arrow-up-right" /></span></a>
     </nav>
     <a class="header-cta" href={online}>Open editor <span aria-hidden="true"><Icon name="arrow-up-right" /></span></a>
@@ -113,7 +115,7 @@ const command = 'git clone https://github.com/stokaro/hiewbie.git\ncd hiewbie\nc
     </section>
   </main>
 
-  <footer class="site-footer shell"><div class="footer-main"><a class="wordmark" href="/" aria-label="hiewbie home"><span class="brand-symbol" aria-hidden="true">[h]</span>hiewbie<span class="brand-cursor" aria-hidden="true">_</span></a><p>Stay curious. Read the bytes.</p><div class="footer-links"><a href={online}>Online editor <Icon name="arrow-up-right" /></a><a href={github}>GitHub <Icon name="arrow-up-right" /></a><a href={`${github}/issues`}>Issues <Icon name="arrow-up-right" /></a><a href={`${github}/blob/main/LICENSE`}>MIT license <Icon name="arrow-up-right" /></a></div></div><div class="footer-bottom"><p>Part of <a href="https://v-media.cz">V-Media</a> <span class="footer-divider">/</span> <a href="https://stokaro.com">Stokaro</a></p><p>An independent project, inspired by HIEW. No affiliation or endorsement.</p><a class="back-top" href="#main">Back to top <Icon name="arrow-up" /></a></div></footer>
+  <footer class="site-footer shell"><div class="footer-main"><a class="wordmark" href="/" aria-label="hiewbie home"><span class="brand-symbol" aria-hidden="true">[h]</span>hiewbie<span class="brand-cursor" aria-hidden="true">_</span></a><p>Stay curious. Read the bytes.</p><div class="footer-links"><a href={docs}>Docs <Icon name="arrow-up-right" /></a><a href={online}>Online editor <Icon name="arrow-up-right" /></a><a href={github}>GitHub <Icon name="arrow-up-right" /></a><a href={`${github}/issues`}>Issues <Icon name="arrow-up-right" /></a><a href={`${github}/blob/main/LICENSE`}>MIT license <Icon name="arrow-up-right" /></a></div></div><div class="footer-bottom"><p>Part of <a href="https://v-media.cz">V-Media</a> <span class="footer-divider">/</span> <a href="https://stokaro.com">Stokaro</a></p><p>An independent project, inspired by HIEW. No affiliation or endorsement.</p><a class="back-top" href="#main">Back to top <Icon name="arrow-up" /></a></div></footer>
 
   <dialog id="screenshot-dialog" aria-labelledby="dialog-caption"><div class="dialog-toolbar"><p id="dialog-caption">Hiewbie screenshot</p><button id="close-screenshot" type="button" aria-label="Close screenshot">Close <span aria-hidden="true"><Icon name="close" /></span></button></div><img id="dialog-image" src="/media/code-arm64.webp" width="800" height="475" alt="Enlarged Hiewbie screenshot" /><p class="dialog-hint">Actual application capture <span>ESC TO CLOSE</span></p></dialog>
   <script src="../scripts/site.js"></script>

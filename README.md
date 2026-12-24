@@ -11,8 +11,9 @@ open-source, cross-platform terminal hex editor and disassembler.
 Like [ptah.run](https://github.com/stokaro/ptah.run), this site uses Astro 7.3.3
 to produce a static directory of HTML, CSS, JavaScript and media. It has no
 application server, database, analytics, external font dependency, or runtime
-API dependency. The design is independent of ptah.run. Documentation stays in
-the product repository.
+API dependency. The design is independent of ptah.run. The documentation is
+[docs.hiewbie.com](https://docs.hiewbie.com/), which the product repository builds
+and publishes.
 
 Node.js 24 or later is required.
 
@@ -88,7 +89,8 @@ enabled for `main`; other branches use `npx wrangler preview`.
 
 `wrangler.jsonc` binds both `hiewbie.com` and `www.hiewbie.com`. `worker.js`
 redirects HTTP and `www` to `https://hiewbie.com`, preserving path and query,
-then adds security headers and serves the static build through `ASSETS`.
+then adds security headers and serves the static build through `ASSETS`. `/docs` and
+the paths below it redirect to `https://docs.hiewbie.com`.
 The bundled MP4 has explicit byte-range handling for playback and seeking
 in browsers that require partial-content responses.
 Missing paths return the custom page with HTTP 404. Preview hostnames stay

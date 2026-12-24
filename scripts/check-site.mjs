@@ -73,7 +73,18 @@ for (const address of ['http://hiewbie.com/inspect/?a=1&b=two', 'http://www.hiew
   assert.equal(response.status, 308);
   assert.equal(response.headers.get('Location'), 'https://hiewbie.com/inspect/?a=1&b=two', 'Canonical redirect lost path or query');
 }
-assert.equal(assetCalls, 0, 'Canonical redirect should not read assets');
+for (const [path, target] of [
+  ['/docs', '/'],
+  ['/docs/', '/'],
+  ['/docs/guides/search/?from=site', '/guides/search/?from=site'],
+  ['/docs//example.com/', '//example.com/'],
+]) {
+  const response = await worker.fetch(new Request(origin + path), env);
+  assert.equal(response.status, 308, path);
+  assert.equal(response.headers.get('Location'), `https://docs.hiewbie.com${target}`);
+}
+assert.equal(assetCalls, 0, 'A redirect should not read assets');
+assert.equal((await worker.fetch(new Request(origin + '/docsify/'), env)).status, 404, 'Only /docs is the documentation');
 const notFound = await worker.fetch(new Request(origin + '/missing/'), env);
 assert.equal(notFound.status, 404, 'Worker must preserve missing-asset status');
 assert.equal(await notFound.text(), 'Not found');

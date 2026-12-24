@@ -93,6 +93,14 @@ export default {
       return Response.redirect(url.toString(), 308);
     }
 
+    if (url.hostname === 'hiewbie.com' && /^\/docs(\/|$)/.test(url.pathname)) {
+      // A path such as //example.com must not become a host.
+      const target = new URL('https://docs.hiewbie.com/');
+      target.pathname = url.pathname.slice('/docs'.length);
+      target.search = url.search;
+      return Response.redirect(target.toString(), 308);
+    }
+
     const isVideo = url.pathname === videoPath && ['GET', 'HEAD'].includes(request.method);
     let assetRequest = request;
     if (isVideo && request.headers.has('Range')) {
