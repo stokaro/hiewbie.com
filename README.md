@@ -8,7 +8,7 @@ open-source, cross-platform terminal hex editor and disassembler.
 
 ## Architecture
 
-Like [ptah.run](https://github.com/stokaro/ptah.run), this site uses Astro 7.3.3
+Like [ptah.run](https://github.com/stokaro/ptah.run), this site uses Astro 7.5.3
 to produce a static directory of HTML, CSS, JavaScript and media. It has no
 application server, database, analytics, external font dependency, or runtime
 API dependency. The design is independent of ptah.run. The documentation is
