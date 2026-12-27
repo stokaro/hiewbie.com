@@ -54,10 +54,10 @@ browser build of the editor. It processes no files and makes no network calls.
 
 Current capabilities are verified against the product README. Full HIEW
 parity, HEM compatibility, and a general-purpose plugin runtime are identified
-as roadmap goals. There are no published releases at launch, so the call to
-action presents the supported source-build workflow and does not invent a
-download or release version. Update this section and the install area when
-packaged releases become available.
+as roadmap goals. The install area names the current release and leads to the
+installation page of the documentation for its files. The block below it has direct
+links to the [nightly build](https://github.com/stokaro/hiewbie/releases/tag/nightly).
+Their names have no version, so only a new release needs a change here.
 
 ## Accessibility and motion
 
