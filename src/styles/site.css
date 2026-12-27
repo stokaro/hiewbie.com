@@ -24,3 +24,6 @@ dialog{padding:0;width:min(1100px,calc(100% - 48px));max-height:calc(100svh - 48
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.hero-terminal,.hero-terminal:hover{transform:none}.button.primary:hover,.gallery-image:hover{transform:none}}
 
 .example-note a,.install-status a{color:var(--lime);text-decoration:underline;text-underline-offset:3px}
+.nightly{display:grid;grid-template-columns:.92fr 1.08fr;gap:70px;margin-top:64px;padding-top:40px;border-top:1px solid var(--line)}.nightly-copy h3{font-size:26px;letter-spacing:-.4px}.nightly-copy>p{color:var(--muted);font-size:14px;line-height:1.7;max-width:380px;margin-top:12px}.nightly-copy>.text-link{margin-top:18px}.nightly-files{display:grid;gap:14px;align-content:start;margin:0}.nightly-files>div{display:grid;grid-template-columns:110px 1fr;gap:20px;align-items:baseline}.nightly-files dt{color:#9eb98a;font-size:14px}.nightly-files dd{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0;font-size:14px}.nightly-files a{color:var(--lime);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:930px){.nightly{grid-template-columns:1fr;gap:30px;margin-top:48px;padding-top:32px}}
+@media(max-width:600px){.nightly-files>div{grid-template-columns:80px 1fr;gap:14px}}
