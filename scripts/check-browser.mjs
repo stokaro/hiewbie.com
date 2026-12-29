@@ -106,13 +106,35 @@ try {
     const mediaState = await page.locator('#demo-video').evaluate(video => ({paused:video.paused,autoplay:video.autoplay,controls:video.controls,preload:video.preload}));
     assert.deepEqual(mediaState,{paused:true,autoplay:false,controls:true,preload:'none'});
     if(width === 1440) {
-      const duration = await page.locator('#demo-video').evaluate(video => new Promise((resolve,reject) => {
-        const timer = setTimeout(()=>reject(new Error('Timed out loading walkthrough metadata')),15000);
-        video.addEventListener('loadedmetadata',()=>{clearTimeout(timer);resolve(video.duration);},{once:true});
-        video.addEventListener('error',()=>{clearTimeout(timer);reject(new Error('Walkthrough video could not load'));},{once:true});
+      const media = await page.locator('#demo-video').evaluate(async video => {
+        function waitFor(event) {
+          return new Promise((resolve, reject) => {
+            const controller = new AbortController();
+            const timer = setTimeout(() => {
+              controller.abort();
+              reject(new Error(`Timed out waiting for ${event}`));
+            }, 15000);
+            function finish(result) {
+              clearTimeout(timer);
+              controller.abort();
+              result();
+            }
+            const options = { once: true, signal: controller.signal };
+            video.addEventListener(event, () => finish(resolve), options);
+            video.addEventListener('error', () => finish(() => reject(new Error('Walkthrough video could not load'))), options);
+          });
+        }
+        const metadata = waitFor('loadedmetadata');
         video.load();
-      }));
-      assert(duration > 149 && duration < 152, `Unexpected walkthrough duration ${duration}`);
+        await metadata;
+        const seek = waitFor('seeked');
+        video.currentTime = video.duration - 1;
+        await seek;
+        return { duration: video.duration, width: video.videoWidth, height: video.videoHeight, position: video.currentTime };
+      });
+      assert(media.duration > 149 && media.duration < 152, `Unexpected walkthrough duration ${media.duration}`);
+      assert.deepEqual([media.width, media.height], [888, 694]);
+      assert(Math.abs(media.position - (media.duration - 1)) < .1, 'The walkthrough must seek to its final chapter');
     }
     for (const image of await page.locator('.screenshot-grid img').all()) {
       await image.scrollIntoViewIfNeeded();
@@ -121,7 +143,7 @@ try {
     assert.deepEqual(externalRequests,[], 'The page must not contact third-party services');
     assert.deepEqual(errors,[], `${width}: JavaScript/CSP/console errors`);
     // Chromium can cancel the remaining MP4 download once metadata is known.
-    // The metadata assertion above verifies the media; other failures remain fatal.
+    // The metadata and seek assertions above verify the media; other failures remain fatal.
     const unexpectedFailures = failedRequests.filter(failure => !(width === 1440 && failure === `${origin}/media/hiewbie-demo.mp4: net::ERR_ABORTED`));
     assert.deepEqual(unexpectedFailures,[], `${width}: failed network requests`);
     await context.close();

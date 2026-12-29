@@ -55,7 +55,8 @@ for (const file of htmlFiles) {
   }
 }
 const homepage = await readFile(join(root, 'index.html'), 'utf8');
-assert.match(homepage, /href="\/media\/hiewbie-demo\.gif"/, 'Original README GIF must remain available');
+assert.match(homepage, /href="\/media\/hiewbie-demo\.gif"/, 'The GIF walkthrough must remain available');
+assert.match(homepage, /<video[^>]+poster="\/media\/demo-poster\.webp"/, 'Use the poster from the current recording');
 assert.match(homepage, /preload="none"/, 'Large walkthrough must not load automatically');
 assert(!/<video[^>]*\bautoplay\b/.test(homepage), 'Walkthrough must not autoplay');
 assert.match(homepage, /data-latest-release>Latest release<\//, 'The static release label must be useful without metadata');
