@@ -1,22 +1,57 @@
 # hiewbie website media provenance
 
-These assets show the real native hiewbie terminal editor. They are extracted from the project's README screencast, not mockups.
+These assets show the native Hiewbie terminal editor through its Unix PTY harness.
 
-- Source repository: https://github.com/stokaro/hiewbie
-- Inspected source commit: `01ae370d47bdc0234c27e5ef70acfcd2bb4c5970`
-- Original GIF: https://github.com/stokaro/hiewbie/blob/01ae370d47bdc0234c27e5ef70acfcd2bb4c5970/docs/assets/hiewbie-demo.gif
-- Recording and reproduction instructions: https://github.com/stokaro/hiewbie/blob/01ae370d47bdc0234c27e5ef70acfcd2bb4c5970/docs/screencast.md
-- Recorder: https://github.com/stokaro/hiewbie/blob/01ae370d47bdc0234c27e5ef70acfcd2bb4c5970/scripts/record_demo.py
-- Recorded executable revision: `d69d451b8ca063e6517ff5732ea7159a702f0c6c`
-- License: MIT, copyright (c) 2026 Stokaro. See the upstream LICENSE and this site's LICENSE.
+## Native walkthrough
 
-The original recording uses the native Apple Silicon macOS editor and its Unix PTY regression harness. It opens real macOS ARM64 Mach-O and FreeBSD x86-64 ELF hiewbie executables. The FreeBSD executable is inspected as data by the macOS editor. The patch chapter modifies only a disposable copy and verifies its saved bytes.
+The walkthrough, GIF, and poster use macOS ARM64 and FreeBSD x86-64 builds from
+[Hiewbie `916845d233`](https://github.com/stokaro/hiewbie/commit/916845d2337b49bd7f6cb34fdabd3b3005c5c3bb).
+The macOS build ran on Apple Silicon with macOS 27.3. The macOS editor read the
+[qualified FreeBSD archive](https://github.com/stokaro/hiewbie/actions/runs/52504233724)
+as data. The recorder used 80 by 25 terminal cells and the Forest theme. The
+patch chapter saved a four-byte AArch64 NOP to a temporary copy and checked
+that the rest of the file matched its original bytes.
 
-`hiewbie-demo.gif` is copied without modification: 888 by 693 pixels, 261 frames, duration 150.05 seconds. SHA-256: `5c2e27bd511a7a25078c5c207a76cc2f02b276eca94f7874e11ab4660e8d758c`.
+`hiewbie-demo.gif` contains the complete recording. `demo-poster.webp` comes
+from the ARM64 entry-point screen in the same capture. `hiewbie-demo.mp4` is a
+silent H.264 transcode with one matching background row of padding, a 4:2:0
+pixel format, and fast-start metadata.
+
+### Reproduce the capture
+
+Use the [upstream instructions](https://github.com/stokaro/hiewbie/blob/916845d2337b49bd7f6cb34fdabd3b3005c5c3bb/docs/screencast.md)
+with the source commit and FreeBSD run linked above. Build the macOS binary with
+Rust 1.101.0, `HIEWBIE_COMMIT` set to the full commit, and these profile overrides.
+
+```sh
+CARGO_PROFILE_RELEASE_OPT_LEVEL=2 CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+  CARGO_PROFILE_RELEASE_LTO=false cargo build --release --locked --package hiewbie
+```
+
+Apply [`scripts/walkthrough-recorder.patch`](../../scripts/walkthrough-recorder.patch)
+in the source checkout with `git apply --unidiff-zero`. It updates the visible
+ELF and Mach-O checks, selects Forest, isolates the recorder’s settings and
+state, and adds a poster output. Invoke the patched recorder with the verified
+FreeBSD executable and the Python packages pinned upstream.
+
+```sh
+python scripts/record_demo.py --macos target/release/hiewbie \
+  --freebsd "$freebsd_executable" --output hiewbie-demo.gif --poster demo-poster.webp
+
+ffmpeg -ignore_loop 1 -i hiewbie-demo.gif \
+  -vf 'fps=25,pad=iw:ih+1:0:0:color=0x101521,format=yuv420p' \
+  -c:v libx264 -preset slow -tune stillimage -crf 20 -movflags +faststart \
+  -threads 4 -an hiewbie-demo.mp4
+```
 
 ## Still frames
 
-All indices below are zero-based. Terminal-only screenshots preserve the pixels within the 800 by 475 terminal cell region: crop box `(44, 142, 844, 617)` in the original frame. They are lossless WebP. No terminal content, text, colors, or application state was invented or changed. Files suffixed `-full.webp` retain the entire 888 by 693 source frame.
+The standalone gallery and hero screenshots come from the earlier
+[README screencast](https://github.com/stokaro/hiewbie/blob/01ae370d47bdc0234c27e5ef70acfcd2bb4c5970/docs/assets/hiewbie-demo.gif).
+That capture used executables from Hiewbie `d69d451b8ca063e6517ff5732ea7159a702f0c6c`.
+The indices below are zero-based. The 800 by 475 WebP crops preserve the
+terminal cell region `(44, 142, 844, 617)`. Files ending in `-full.webp`
+retain the entire 888 by 693 frame.
 
 | Asset | Frame | Visible operation |
 | --- | ---: | --- |
@@ -29,7 +64,6 @@ All indices below are zero-based. Terminal-only screenshots preserve the pixels 
 | `strings.webp` | 175 | Filtered printable strings in a generated sample |
 | `patch-preview.webp` | 239 | Preview the encoded AArch64 NOP before applying |
 | `patch-review.webp` | 253 | Review original and replacement bytes before saving |
-| `demo-poster.webp` | 0 | Exact first frame of the full walkthrough |
 
 ## License notice
 
@@ -54,9 +88,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-## Accessible video playback
-
-`hiewbie-demo.mp4` is an H.264/yuv420p transcode of the same GIF frames, with fast-start metadata and variable frame timestamps matching the GIF. It allows native play, pause, seek, fullscreen and reduced-motion behavior. The original GIF remains available unchanged.
-
-The video adds one matching background pixel row at the bottom (888 by 694) to satisfy H.264 4:2:0 even dimensions. The last still is repeated for 10 milliseconds so the container retains the GIF's full final hold. Video duration: 150.06 seconds; original GIF duration: 150.05 seconds. No actual terminal pixels are cropped or re-created in the video. The transcript/chapter captions from the GIF remain visible.

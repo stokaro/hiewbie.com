@@ -42,10 +42,11 @@ The production output is `dist/`.
 - `public/media/`: actual hiewbie screenshots and the README walkthrough.
 - `public/fonts/`: self-hosted Instrument Sans and IBM Plex Mono with OFL texts.
 
-The screenshots are lossless crops of the actual native recording in the
-product repository. The original GIF is preserved without modification; its
-MP4 counterpart adds native pause, seek, and volume controls. Neither video nor
-GIF autoplays on this page. See `public/media/SOURCES.md` for exact provenance.
+The gallery screenshots are lossless crops of the native recording in the
+product repository. The walkthrough is a newer native macOS capture with a
+matching poster, MP4, and GIF. The player provides pause, seek, and fullscreen
+controls. Playback starts on request. See `public/media/SOURCES.md` for each
+capture’s source and reproduction steps.
 
 The byte explorer is an explicitly labelled illustrative ELF64 header, not a
 browser build of the editor. It processes no files and makes no network calls.
