@@ -4,6 +4,7 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import worker from '../worker.js';
+import { latestReleaseLabel } from '../src/latest-release.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../dist');
 const repo = resolve(root, '..');
@@ -57,7 +58,10 @@ const homepage = await readFile(join(root, 'index.html'), 'utf8');
 assert.match(homepage, /href="\/media\/hiewbie-demo\.gif"/, 'Original README GIF must remain available');
 assert.match(homepage, /preload="none"/, 'Large walkthrough must not load automatically');
 assert(!/<video[^>]*\bautoplay\b/.test(homepage), 'Walkthrough must not autoplay');
-assert(!homepage.includes('/releases/latest'), 'No published release exists at launch');
+assert.match(homepage, /data-latest-release>Latest release<\//, 'The static release label must be useful without metadata');
+assert.match(homepage, /href="https:\/\/github\.com\/stokaro\/hiewbie\/releases\/latest"/, 'Latest stable downloads must stay available without metadata');
+assert.match(homepage, /href="https:\/\/github\.com\/stokaro\/hiewbie\/releases\/tag\/nightly"/, 'Nightly release link must remain available');
+assert.equal([...homepage.matchAll(/href="https:\/\/github\.com\/stokaro\/hiewbie\/releases\/download\/nightly\//g)].length, 9);
 assert.match(await readFile(join(root, '404.html'), 'utf8'), /name="robots" content="noindex"/, '404 should not be indexed');
 
 const config = JSON.parse(await readFile(join(repo, 'wrangler.jsonc'), 'utf8'));
@@ -95,3 +99,12 @@ const preview = await worker.fetch(new Request('https://hiewbie-site.example.wor
 assert.equal(preview.headers.get('X-Robots-Tag'), 'noindex');
 console.log(`Checked ${htmlFiles.length} pages, ${references} local references, canonical redirects, headers, and 404 handling.`);
 await import('./check-worker-ranges.mjs');
+
+const stable = { tag_name: 'v0.2.0', published_at: '2026-12-28T17:57:58Z', draft: false, prerelease: false };
+assert.equal(await latestReleaseLabel(async (url) => {
+  assert.equal(url, 'https://api.github.com/repos/stokaro/hiewbie/releases/latest');
+  return Response.json(stable);
+}), 'Latest release v0.2.0 · Dec 28, 2026');
+assert.equal(await latestReleaseLabel(async () => Response.json({ ...stable, prerelease: true })), null);
+assert.equal(await latestReleaseLabel(async () => Response.json({ ...stable, tag_name: 'nightly' })), null);
+assert.equal(await latestReleaseLabel(async () => new Response(null, { status: 503 })), null);
