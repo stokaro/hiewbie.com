@@ -8,7 +8,7 @@ The walkthrough, GIF, and poster use macOS ARM64 and FreeBSD x86-64 builds from
 [Hiewbie `916845d233`](https://github.com/stokaro/hiewbie/commit/916845d2337b49bd7f6cb34fdabd3b3005c5c3bb).
 The macOS build ran on Apple Silicon with macOS 27.3. The macOS editor read the
 [qualified FreeBSD archive](https://github.com/stokaro/hiewbie/actions/runs/52504233724)
-as data. The recorder used 80 by 25 terminal cells and the Forest theme. The
+as data. The recorder used 80 by 25 terminal cells and the Classic theme. The
 patch chapter saved a four-byte AArch64 NOP to a temporary copy and checked
 that the rest of the file matched its original bytes.
 
@@ -30,7 +30,7 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=2 CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
 
 Apply [`scripts/walkthrough-recorder.patch`](../../scripts/walkthrough-recorder.patch)
 in the source checkout with `git apply --unidiff-zero`. It updates the visible
-ELF and Mach-O checks, selects Forest, isolates the recorder’s settings and
+ELF and Mach-O checks, selects Classic, isolates the recorder’s settings and
 state, and adds a poster output. Invoke the patched recorder with the verified
 FreeBSD executable and the Python packages pinned upstream.
 
