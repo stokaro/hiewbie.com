@@ -1,3 +1,5 @@
+import { latestReleaseLabel } from './src/latest-release.js';
+
 /**
  * Astro writes the complete site to dist/. This Worker adds canonical redirects
  * and response headers. Cloudflare's ASSETS binding serves files and 404s;
@@ -109,10 +111,31 @@ export default {
       assetHeaders.delete('If-Range');
       assetRequest = new Request(request, { headers: assetHeaders });
     }
+    if (request.method === 'GET' && url.pathname === '/') {
+      const assetHeaders = new Headers(assetRequest.headers);
+      assetHeaders.delete('If-None-Match');
+      assetHeaders.delete('If-Modified-Since');
+      assetRequest = new Request(assetRequest, { headers: assetHeaders });
+    }
     let response = await env.ASSETS.fetch(assetRequest);
     if (isVideo) response = await serveVideoRange(request, response);
+    const isHome = request.method === 'GET' && url.pathname === '/' && response.status === 200 &&
+      response.headers.get('Content-Type')?.startsWith('text/html');
+    if (isHome && typeof HTMLRewriter === 'function') {
+      const label = await latestReleaseLabel();
+      if (label) {
+        response = new HTMLRewriter()
+          .on('[data-latest-release]', { element: (element) => element.setInnerContent(label) })
+          .transform(response);
+      }
+    }
     const headers = new Headers(response.headers);
     for (const [name, value] of Object.entries(securityHeaders)) headers.set(name, value);
+    if (isHome) {
+      headers.delete('ETag');
+      headers.delete('Last-Modified');
+      headers.set('Cache-Control', 'no-cache');
+    }
     if (url.protocol === 'https:') headers.set('Strict-Transport-Security', 'max-age=31536000');
     if (url.hostname.endsWith('.workers.dev')) headers.set('X-Robots-Tag', 'noindex');
 

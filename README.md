@@ -10,8 +10,8 @@ open-source, cross-platform terminal hex editor and disassembler.
 
 Like [ptah.run](https://github.com/stokaro/ptah.run), this site uses Astro 7.5.3
 to produce a static directory of HTML, CSS, JavaScript and media. It has no
-application server, database, analytics, external font dependency, or runtime
-API dependency. The design is independent of ptah.run. The documentation is
+application server, database, analytics, or external font dependency. The Worker
+uses cached public GitHub release metadata to show the latest stable version. The design is independent of ptah.run. The documentation is
 [docs.hiewbie.com](https://docs.hiewbie.com/), which the product repository builds
 and publishes.
 
@@ -55,9 +55,11 @@ browser build of the editor. It processes no files and makes no network calls.
 Current capabilities are verified against the product README. Full HIEW
 parity, HEM compatibility, and a general-purpose plugin runtime are identified
 as roadmap goals. The install area names the current release and leads to the
-installation page of the documentation for its files. The block below it has direct
+stable GitHub release for its files and the latest documentation for installation.
+The static page keeps both links available when release metadata is unavailable.
+The block below it has direct
 links to the [nightly build](https://github.com/stokaro/hiewbie/releases/tag/nightly).
-Their names have no version, so only a new release needs a change here.
+The stable and nightly links update independently, with no site rebuild needed.
 
 ## Accessibility and motion
 
