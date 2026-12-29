@@ -2,7 +2,7 @@
 +++ b/scripts/record_demo.py
 @@ -134 +134,3 @@
 -            editor_options=("--ini", str(ini), *options),
-+            editor_options=("--ini", str(ini), "--theme", "forest", *options),
++            editor_options=("--ini", str(ini), "--theme", "classic", *options),
 +            editor_environment={"XDG_STATE_HOME": str(directory / "state"),
 +                                "XDG_CONFIG_HOME": str(directory / "config")},
 @@ -169 +171 @@
